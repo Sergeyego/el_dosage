@@ -126,6 +126,7 @@ CustomOfflineCompleter::~CustomOfflineCompleter() = default;
 RestComboBox::RestComboBox(QWidget *parent) : QComboBox(parent)
 {
     setEditable(true);
+    setInsertPolicy(QComboBox::NoInsert); // Запрещаем QComboBox менять модель при Enter
     actionEdt = new QAction(QIcon(":images/key.png"), tr("Редактировать"), this);
     connect(this, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &RestComboBox::indexChanged);
@@ -260,7 +261,7 @@ void RestComboBox::textChanged(const QString &t)
 {
     if (t.isEmpty()){
         colVal newVal;
-        newVal.val = QVariant(); // Используем null, а не -1
+        newVal.val = QVariant();
         currentData = newVal;
         setCurrentIndex(-1);
     }
@@ -294,25 +295,19 @@ void RestComboBox::mReset()
 
 void RestComboBox::setCurrentData(colVal data)
 {
-    // Блокируем сигналы, чтобы setText("") не вызвал textChanged
-    // и не затер только что установленный currentData
-    const QSignalBlocker blocker(this);
+    {
+        const QSignalBlocker blocker(this);
+        currentData = data;
 
-    currentData = data;
-
-    // Ищем в модели только если ключ валиден и не пуст
-    if (data.val.isValid() && !data.val.isNull()) {
-        if (auto *rel = qobject_cast<RestRelModel *>(model())) {
-            int row = rel->findRowByKey(data.val);
-            if (row >= 0) {
-                setCurrentIndex(row);
-                return;
+        int newRow = -1;
+        if (data.val.isValid() && !data.val.isNull()) {
+            if (auto *rel = qobject_cast<RestRelModel *>(model())) {
+                newRow = rel->findRowByKey(data.val);
             }
         }
-    }
-
-    setCurrentIndex(-1);
-    if (isEditable() && lineEdit()) {
-        lineEdit()->setText(data.disp);
+        setCurrentIndex(newRow);
+        if (newRow < 0 && isEditable() && lineEdit()) {
+            lineEdit()->setText(data.disp);   // «чужое» значение видно в поле
+        }
     }
 }

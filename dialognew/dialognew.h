@@ -3,7 +3,7 @@
 
 #include <QDialog>
 #include <QDomDocument>
-#include "tablemodel.h"
+#include "rest/restrotablemodel.h"
 
 namespace Ui {
 class DialogNew;
@@ -21,16 +21,15 @@ public:
 private:
     Ui::DialogNew *ui;
     int new_id;
-    TableModel *modelRcp;
-    TableModel *modelRcpData;
-    TableModel *modelDozData;
+    RestRoTableModel *modelRcp;
+    RestRoTableModel *modelRcpData;
+    RestRoTableModel *modelDozData;
     void getRcp();
-    QString getXmlVal(QDomElement &el, QString nam);
-    QDomElement newXmlElement(QString nam, QString val, QDomDocument *doc);
-
 
 private slots:
+    void updFinished();
     void selectRcp();
+    void selectRcpFinished();
     void writeRcp();
     void escRcp();
     void lock(bool b);

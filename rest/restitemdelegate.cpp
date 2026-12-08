@@ -81,13 +81,9 @@ void RestItemDelegate::setEditorData(QWidget *editor, const QModelIndex &index) 
     // --- Rel-колонка ---
     if (restTableModel->isColumnRel(index.column())) {
         if (auto *combo = qobject_cast<RestComboBox *>(editor)) {
-            // Всегда подключаем сигнал редактирования справочника.
-            // Раньше это было под условием сравнения моделей — из-за чего кнопка
-            // «Редактировать» иногда не работала. UniqueConnection защищает от дублей.
             connect(combo, &RestComboBox::sigActionEdtRel,
                     this, &RestItemDelegate::edtRels,
                     Qt::UniqueConnection);
-
             combo->setIndex(index);
             return;
         }

@@ -6,12 +6,12 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>872</width>
-    <height>642</height>
+    <width>950</width>
+    <height>650</height>
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Добавить дозировку в ручном режиме</string>
+   <string>Добавить дозировку</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout_3">
    <item>
@@ -92,7 +92,14 @@
           <widget class="QTimeEdit" name="timeEdit"/>
          </item>
          <item>
-          <widget class="RestComboBox" name="comboBoxCex"/>
+          <widget class="RestComboBox" name="comboBoxCex">
+           <property name="minimumSize">
+            <size>
+             <width>150</width>
+             <height>0</height>
+            </size>
+           </property>
+          </widget>
          </item>
          <item>
           <spacer name="horizontalSpacer">
