@@ -8,13 +8,13 @@ CONFIG += c++17
 
 SOURCES += \
     dialognew/dialognew.cpp \
-    dialognew/tablemodel.cpp \
     formbackfill/formbackfill.cpp \
     formbackfillhist/formbackfillhist.cpp \
     formcomp/formcomp.cpp \
     formdoz/formdoz.cpp \
     formpartcomp/formpartcomp.cpp \
     formrcp/formrcp.cpp \
+    formrepdoz/formrepdoz.cpp \
     main.cpp \
     mainwindow.cpp \
     models/modelrcpconf.cpp \
@@ -46,13 +46,13 @@ SOURCES += \
 
 HEADERS += \
     dialognew/dialognew.h \
-    dialognew/tablemodel.h \
     formbackfill/formbackfill.h \
     formbackfillhist/formbackfillhist.h \
     formcomp/formcomp.h \
     formdoz/formdoz.h \
     formpartcomp/formpartcomp.h \
     formrcp/formrcp.h \
+    formrepdoz/formrepdoz.h \
     mainwindow.h \
     models/modelrcpconf.h \
     progressreportdialog/progressreportdialog.h \
@@ -90,6 +90,7 @@ FORMS += \
     formdoz/formdoz.ui \
     formpartcomp/formpartcomp.ui \
     formrcp/formrcp.ui \
+    formrepdoz/formrepdoz.ui \
     mainwindow.ui \
     progressreportdialog/progressreportdialog.ui \
     rest/restlogin.ui \

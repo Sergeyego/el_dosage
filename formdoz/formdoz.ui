@@ -104,7 +104,7 @@
          <item>
           <layout class="QVBoxLayout" name="verticalLayout">
            <item>
-            <widget class="QToolButton" name="toolButtonDelete">
+            <widget class="QToolButton" name="toolButtonNew">
              <property name="sizePolicy">
               <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
                <horstretch>0</horstretch>
@@ -112,10 +112,32 @@
               </sizepolicy>
              </property>
              <property name="text">
-              <string>Удалить</string>
+              <string>Новая</string>
              </property>
              <property name="toolButtonStyle">
               <enum>Qt::ToolButtonStyle::ToolButtonTextBesideIcon</enum>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QToolButton" name="toolButtonGo">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+               <horstretch>0</horstretch>
+               <verstretch>0</verstretch>
+              </sizepolicy>
+             </property>
+             <property name="text">
+              <string>К дозированию</string>
+             </property>
+             <property name="toolButtonStyle">
+              <enum>Qt::ToolButtonStyle::ToolButtonTextBesideIcon</enum>
+             </property>
+             <property name="autoRaise">
+              <bool>false</bool>
+             </property>
+             <property name="arrowType">
+              <enum>Qt::ArrowType::NoArrow</enum>
              </property>
             </widget>
            </item>
@@ -136,7 +158,7 @@
             </widget>
            </item>
            <item>
-            <widget class="QToolButton" name="toolButtonNew">
+            <widget class="QToolButton" name="toolButtonDelete">
              <property name="sizePolicy">
               <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
                <horstretch>0</horstretch>
@@ -144,7 +166,7 @@
               </sizepolicy>
              </property>
              <property name="text">
-              <string>Новая</string>
+              <string>Удалить</string>
              </property>
              <property name="toolButtonStyle">
               <enum>Qt::ToolButtonStyle::ToolButtonTextBesideIcon</enum>
@@ -152,24 +174,9 @@
             </widget>
            </item>
            <item>
-            <widget class="QToolButton" name="toolButtonSave">
-             <property name="sizePolicy">
-              <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-               <horstretch>0</horstretch>
-               <verstretch>0</verstretch>
-              </sizepolicy>
-             </property>
+            <widget class="QCheckBox" name="checkBoxRcpWaste">
              <property name="text">
-              <string>Сохранить в файл</string>
-             </property>
-             <property name="toolButtonStyle">
-              <enum>Qt::ToolButtonStyle::ToolButtonTextBesideIcon</enum>
-             </property>
-             <property name="autoRaise">
-              <bool>false</bool>
-             </property>
-             <property name="arrowType">
-              <enum>Qt::ArrowType::NoArrow</enum>
+              <string>Рецептура отходов</string>
              </property>
             </widget>
            </item>

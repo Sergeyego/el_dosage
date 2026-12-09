@@ -62,6 +62,7 @@
     <property name="title">
      <string>Отчеты</string>
     </property>
+    <addaction name="actionRepDoz"/>
    </widget>
    <widget class="QMenu" name="menu_analytics">
     <property name="title">
@@ -125,6 +126,11 @@
   <action name="actionBackfillHist">
    <property name="text">
     <string>История засыпки</string>
+   </property>
+  </action>
+  <action name="actionRepDoz">
+   <property name="text">
+    <string>Расход компонентов на линии дозировки</string>
    </property>
   </action>
  </widget>

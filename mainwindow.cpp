@@ -17,6 +17,8 @@ MainWindow::MainWindow(QWidget *parent)
     actAction(ui->actionBackfillHist,&MainWindow::newFormBackfillHist,3);
     actAction(ui->actionDoz,&MainWindow::newFormDoz,3);
 
+    actAction(ui->actionRepDoz,&MainWindow::newFormRepDoz,3);
+
     actAction(ui->actionPartComp,&MainWindow::newFormPartComp,3);
 
     loadAnalytics();
@@ -110,9 +112,6 @@ void MainWindow::newFormRcp()
 void MainWindow::newFormEdtComp()
 {
     if (!tabManager->exist(sender())){
-        /*auto *formEdtRestTbl = new FormEdtRestTbl(tr("Редактировать список компонентов"),"matr","matr");
-        formEdtRestTbl->model()->setFilter(RestFilter::rule(formEdtRestTbl->model()->tableName(),"id",RestFilter::Op::Gte,0));
-        formEdtRestTbl->model()->select();*/
         tabManager->addSubWindow(new FormComp(),sender());
     }
 }
@@ -142,5 +141,12 @@ void MainWindow::newFormDoz()
 {
     if (!tabManager->exist(sender())){
         tabManager->addSubWindow(new FormDoz(),sender());
+    }
+}
+
+void MainWindow::newFormRepDoz()
+{
+    if (!tabManager->exist(sender())){
+        tabManager->addSubWindow(new FormRepDoz(),sender());
     }
 }

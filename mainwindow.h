@@ -13,6 +13,7 @@
 #include "formbackfill/formbackfill.h"
 #include "formbackfillhist/formbackfillhist.h"
 #include "formdoz/formdoz.h"
+#include "formrepdoz/formrepdoz.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -45,5 +46,6 @@ private slots:
     void newFormBackfill();
     void newFormBackfillHist();
     void newFormDoz();
+    void newFormRepDoz();
 };
 #endif // MAINWINDOW_H

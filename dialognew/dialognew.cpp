@@ -21,7 +21,6 @@ DialogNew::DialogNew(QWidget *parent) :
     modelRcpData = new RestRoTableModel(this);
     ui->tableViewCont->setModel(modelRcpData);
 
-    //headerDozData<<tr("Шаг")<<tr("Компонент")<<tr("Партия")<<tr("Бункер")<<tr("Кол-во, кг")<<tr("Обший, кг")<<tr("Маломер")<<tr("id_comp")<<tr("id-bunk");
     modelDozData = new RestRoTableModel(this);
 
     ui->dateEdit->setDate(QDate::currentDate());
@@ -71,8 +70,15 @@ void DialogNew::selectRcp()
     QString smas=ui->lineEditMas->text().replace(",",".");
     double mas=smas.toDouble();
 
+    QDateTime dt;
+    dt.setDate(ui->dateEdit->date());
+    dt.setTime(ui->timeEdit->time());
+
+    QUrlQuery query;
+    query.addQueryItem("dtm",dt.toString("yyyy-MM-ddTHH:mm:ss"));
+
     modelDozData->clear();
-    modelDozData->setPath("api/elrtr/dosage/recipes/"+QString::number(id_cex)+"/"+QString::number(id)+"/"+QString::number(mas));
+    modelDozData->setPath("api/elrtr/dosage/recipes/"+QString::number(id_cex)+"/"+QString::number(id)+"/"+QString::number(mas)+"?"+query.toString());
     modelDozData->select();
     ui->tableViewCont->setModel(modelDozData);
     lock(true);
@@ -90,6 +96,96 @@ void DialogNew::writeRcp()
     if (!modelDozData->rowCount()){
         return;
     }
+
+    const int rowRcp = ui->tableViewRcp->currentIndex().row();
+    const int id_rcp = modelRcp->getModelData(rowRcp, "id").toInt();
+    const int id_cex = ui->comboBoxCex->getCurrentData().val.toInt();
+
+    QString smas = ui->lineEditMas->text().replace(",", ".");
+    bool okMas = false;
+    const double mas = smas.toDouble(&okMas);
+    if (!okMas || mas <= 0) {
+        QMessageBox::warning(this, tr("Запись дозировки"),
+                             tr("Некорректное значение массы."));
+        return;
+    }
+
+    QJsonArray items;
+    for (int row = 0; row < modelDozData->rowCount(); ++row) {
+        const QVariant vMatr = modelDozData->getModelData(row, "id_matr");
+        const QVariant vKvo  = modelDozData->getModelData(row, "kvo");
+        const QVariant vBunk = modelDozData->getModelData(row, "id_bunk");
+
+        if (vMatr.isNull() || vKvo.isNull() || vBunk.isNull()) {
+            QMessageBox::warning(this, tr("Запись дозировки"),
+                                 tr("Строка %1 содержит пустые ключевые поля.").arg(row + 1));
+            return;
+        }
+
+        QJsonObject it;
+        it.insert("id_matr", QJsonValue::fromVariant(vMatr));
+        it.insert("kvo",     QJsonValue::fromVariant(vKvo));
+        it.insert("id_bunk", QJsonValue::fromVariant(vBunk));
+
+        // id_part — основной идентификатор партии; null для fallback
+        const QVariant vPart = modelDozData->getModelData(row, "id_part");
+        it.insert("id_part", vPart.isNull() ? QJsonValue(QJsonValue::Null)
+                                            : QJsonValue::fromVariant(vPart));
+
+        items.append(it);
+    }
+
+    QJsonObject root;
+    root.insert("items", items);
+    const QByteArray body = QJsonDocument(root).toJson(QJsonDocument::Compact);
+
+    QDateTime dt;
+    dt.setDate(ui->dateEdit->date());
+    dt.setTime(ui->timeEdit->time());
+
+    QUrlQuery query;
+    query.addQueryItem("dtm", dt.toString("yyyy-MM-ddTHH:mm:ss"));
+
+    const QString masStr = QString::number(mas, 'g', 15);
+    const QString path =
+        "api/elrtr/dosage/recipes/" + QString::number(id_cex) +
+        "/" + QString::number(id_rcp) +
+        "/" + masStr +
+        "?" + query.toString(QUrl::FullyEncoded);
+
+    QByteArray data;
+    const bool ok = RestConnection::instance()->sendSyncRequest(path, "POST", body, data);
+    if (!ok) {
+        return;
+    }
+
+    QJsonParseError perr;
+    const QJsonDocument resp = QJsonDocument::fromJson(data, &perr);
+    if (perr.error != QJsonParseError::NoError || !resp.isObject()) {
+        RestError::instance()->push(
+            tr("Ошибка ответа"),
+            tr("Сервер вернул некорректный ответ: ") + perr.errorString());
+        return;
+    }
+
+    const QJsonObject obj = resp.object();
+    if (obj.contains("error")) {
+        RestError::instance()->push(
+            tr("Ошибка сервера"),
+            obj.value("error").toString());
+        return;
+    }
+
+    const QJsonValue idVal = obj.value("id");
+    if (idVal.isUndefined() || idVal.isNull()) {
+        RestError::instance()->push(
+            tr("Ошибка ответа"),
+            tr("Сервер не вернул id новой дозировки."));
+        return;
+    }
+
+    new_id = idVal.toInt();
+    accept();
 }
 
 void DialogNew::escRcp()
@@ -114,6 +210,8 @@ void DialogNew::lock(bool b)
 void DialogNew::updRcpData(QModelIndex index)
 {
     int id = modelRcp->getModelData(index.row(),"id").toInt();
+    QString nam = modelRcp->getModelData(index.row(),"nam").toString();
+    ui->labelRcp->setText(nam);
     modelRcpData->setPath("api/elrtr/dosage/recipes/"+QString::number(id));
     modelRcpData->select();
 }

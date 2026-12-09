@@ -25,23 +25,25 @@ FormDoz::FormDoz(QWidget *parent) :
     actionNew = new QAction(this->style()->standardIcon(QStyle::SP_FileIcon),tr("Новая"),this);
     ui->toolButtonNew->setDefaultAction(actionNew);
 
-    actionSave = new QAction(this->style()->standardIcon(QStyle::SP_DialogSaveButton),tr("Сохранить в файл"),this);
-    ui->toolButtonSave->setDefaultAction(actionSave);
+    actionGo = new QAction(this->style()->standardIcon(QStyle::SP_ArrowForward),tr("К дозированию"),this);
+    ui->toolButtonGo->setDefaultAction(actionGo);
 
     modelDoz = new ModelDoz(this);
     ui->tableViewDoz->setModel(modelDoz);
 
     modelDozData = new RestTableModel("dosage_spnd",this);
     ui->tableViewDozData->setModel(modelDozData);
+    setWasteEn(false);
 
     connect(ui->tableViewDoz->selectionModel(),SIGNAL(currentRowChanged(QModelIndex,QModelIndex)),this,SLOT(updDozData(QModelIndex)));
     connect(modelDoz,SIGNAL(sigRefresh()),this,SLOT(updFinished()));
+    connect(ui->checkBoxRcpWaste,SIGNAL(clicked(bool)),this,SLOT(setWasteEn(bool)));
 
     connect(actionUpd,SIGNAL(triggered(bool)),this,SLOT(upd()));
     connect(actionDel,SIGNAL(triggered(bool)),this,SLOT(delDoz()));
     connect(actionConfirm,SIGNAL(triggered(bool)),this,SLOT(confirmDoz()));
     connect(actionNew,SIGNAL(triggered(bool)),this,SLOT(newDoz()));
-    connect(actionSave,SIGNAL(triggered(bool)),this,SLOT(saveFile()));
+    connect(actionGo,SIGNAL(triggered(bool)),this,SLOT(goDoz()));
 
     upd();
 }
@@ -64,6 +66,11 @@ void FormDoz::saveSettings()
     settings.setValue("doz_splitter_width",ui->splitter->saveState());
 }
 
+void FormDoz::setWasteEn(bool b)
+{
+    ui->tableViewDozData->setColumnHidden(modelDozData->columnIndex("id_rcp"),!b);
+}
+
 void FormDoz::upd()
 {
     modelDoz->refresh(ui->dateEditBeg->date(),ui->dateEditEnd->date());
@@ -71,45 +78,84 @@ void FormDoz::upd()
 
 void FormDoz::updFinished()
 {
-    if (modelDoz->rowCount()){
+    bool ok = modelDoz->rowCount();
+    ui->tableViewDozData->setEnabled(ok);
+    if (ok){
         int row = current_id>=0 ? modelDoz->findRowByKey(current_id,"id") : -1;
         if (row>=0){
             ui->tableViewDoz->selectRow(row);
         } else {
             ui->tableViewDoz->selectRow(ui->tableViewDoz->model()->rowCount()-1);
         }
+    } else {
+        modelDozData->setDefaultValue("id_dos",-1);
+        modelDozData->clear();
+        actionGo->setEnabled(false);
+        actionConfirm->setEnabled(false);
+        actionDel->setEnabled(false);
     }
 }
 
 void FormDoz::updDozData(QModelIndex index)
 {
+    if (index.row()<0){
+        modelDozData->setDefaultValue("id_dos",-1);
+        modelDozData->clear();
+        actionGo->setEnabled(false);
+        actionConfirm->setEnabled(false);
+        actionDel->setEnabled(false);
+        return;
+    }
+
     int id_doz=modelDoz->getModelData(index.row(),"id").toInt();
     current_id=id_doz;
     modelDozData->setFilter(RestFilter::rule(modelDozData->tableName(),"id_dos",RestFilter::Op::Eq,id_doz));
     modelDozData->setDefaultValue("id_dos",id_doz);
     modelDozData->select();
+
+    int status=modelDoz->getModelData(index.row(),"id_st").toInt();
+
+    actionGo->setEnabled(status==0);
+    actionConfirm->setEnabled(status!=1);
+    actionDel->setEnabled(true);
 }
 
 void FormDoz::delDoz()
 {
-    //modelDoz->removeRow(ui->tableViewDoz->currentIndex().row());
+    int row = ui->tableViewDoz->currentIndex().row();
+    if (row<0){
+        return;
+    }
+
+    int id=modelDoz->getModelData(row ,"id").toInt();
+    if (QMessageBox::question(this, tr("Удаление"),
+                            tr("Удалить дозировку %1?").arg(modelDoz->getInfo(row)),
+                            QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes) {
+        return;
+    }
+
+    QByteArray data;
+    const QString path = "api/elrtr/dosage/delete/" + QString::number(id);
+    if (RestConnection::instance()->sendSyncRequest(path, "DELETE", QByteArray(), data)) {
+        modelDoz->removeRow(row);
+    }
 }
 
 void FormDoz::confirmDoz()
 {
-    /*int row=ui->tableViewDoz->currentIndex().row();
-    QString dat;
-    for(int i=0; i<modelDoz->columnCount(); i++){
-        if (!dat.isEmpty()){
-            dat+=", ";
-        }
-        dat+=modelDoz->data(modelDoz->index(row,i),Qt::DisplayRole).toString();
+    int row=ui->tableViewDoz->currentIndex().row();
+    if (row<0){
+        return;
     }
-    int n=QMessageBox::question(this,tr("Принять дозировку"), tr("Принять дозировку ")+dat+tr("?"),QMessageBox::Yes| QMessageBox::No);
-    if (n==QMessageBox::Yes){
-        modelDoz->confirmDoz(row);
-        modelDozData->select();
-    }*/
+
+    if (QMessageBox::question(this, tr("Принять дозировку"),
+                              tr("Принять дозировку %1 вручную?").arg(modelDoz->getInfo(row)),
+                              QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes) {
+        return;
+    }
+
+    modelDoz->setStatus(row,1);
+    upd();
 }
 
 void FormDoz::newDoz()
@@ -118,25 +164,17 @@ void FormDoz::newDoz()
     if (d.exec()==QDialog::Accepted){
         current_id=d.getNewId();
         upd();
-        /*const int newId=d.getNewId();
-        for(int i=ui->tableViewDoz->model()->rowCount()-1; i>=0; i--){
-            QModelIndex ind=ui->tableViewDoz->model()->index(i,0);
-            if (ui->tableViewDoz->model()->data(ind,Qt::EditRole).toInt()==newId){
-                ui->tableViewDoz->selectRow(i);
-            }
-        }*/
     }
 }
 
-void FormDoz::saveFile()
+void FormDoz::goDoz()
 {
-    /*int row=ui->tableViewDoz->currentIndex().row();
-    QString rcp=ui->tableViewDoz->model()->data(ui->tableViewDoz->model()->index(row,3),Qt::DisplayRole).toString();
-    QString dat=ui->tableViewDoz->model()->data(ui->tableViewDoz->model()->index(row,1),Qt::EditRole).toDate().toString("dd.MM.yy");
-    QString tim=ui->tableViewDoz->model()->data(ui->tableViewDoz->model()->index(row,2),Qt::EditRole).toTime().toString("hh:mm");
-    QString kvo=QString::number(ui->tableViewDoz->model()->data(ui->tableViewDoz->model()->index(row,5),Qt::EditRole).toDouble());
-    DbXlsx s(ui->tableViewDozData,rcp+" "+dat+" "+tim+" "+kvo+tr(" кг"),this);
-    s.saveToFile();*/
+    int row=ui->tableViewDoz->currentIndex().row();
+    if (row<0){
+        return;
+    }
+    modelDoz->setStatus(row,2);
+    upd();
 }
 
 ModelDoz::ModelDoz(QWidget *parent) : RestRoTableModel(parent)
@@ -156,6 +194,33 @@ void ModelDoz::refresh(QDate beg, QDate end)
 {
     this->setPath("api/elrtr/dosage/list/"+beg.toString("yyyy-MM-dd")+"/"+end.toString("yyyy-MM-dd"));
     select();
+}
+
+bool ModelDoz::setStatus(int row, int status)
+{
+    if (row<0 || row>=rowCount()){
+        return false;
+    }
+    int iddos = getModelData(row,"id").toInt();
+    QByteArray body, data;
+    body = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                        "<root><result>%1</result></root>")
+            .arg(status).toUtf8();
+    bool ok = RestConnection::instance()->sendSyncRequest("api/elrtr/dosage/result/" + QString::number(iddos),"POST",body,data,"application/xml");
+    return ok;
+}
+
+QString ModelDoz::getInfo(int row)
+{
+    if (row<0 || row>=rowCount()){
+        return QString();
+    }
+    QString info;
+    info += "id="+getModelData(row,"id").toString()+";";
+    info += " "+getModelData(row,"rcp").toString()+";";
+    info += +" "+tr("от")+" "+getModelData(row,"dat").toDate().toString("dd.MM.yyyy")+" "+getModelData(row,"tm").toTime().toString("HH:mm")+";";
+    info += " "+getModelData(row,"kvo").toString()+" "+tr("кг");
+    return info;
 }
 
 bool ModelDoz::setData(const QModelIndex &index, const QVariant &value, int role)

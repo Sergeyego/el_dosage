@@ -19,6 +19,9 @@ public:
     explicit ModelDoz(QWidget *parent = nullptr);
     Qt::ItemFlags flags(const QModelIndex &index) const;
     void refresh(QDate beg, QDate end);
+    bool setStatus(int row, int status);
+    QString getInfo(int row);
+
 protected:
     bool setData(const QModelIndex &index, const QVariant &value, int role);
 };
@@ -35,7 +38,7 @@ private:
     QAction *actionUpd;
     QAction *actionDel;
     QAction *actionConfirm;
-    QAction *actionSave;
+    QAction *actionGo;
     QAction *actionNew;
     ModelDoz *modelDoz;
     RestTableModel *modelDozData;
@@ -44,13 +47,14 @@ private:
     int current_id;
 
 private slots:
+    void setWasteEn(bool b);
     void upd();
     void updFinished();
     void updDozData(QModelIndex index);
     void delDoz();
     void confirmDoz();
     void newDoz();
-    void saveFile();
+    void goDoz();
 };
 
 #endif // FORMDOZ_H
