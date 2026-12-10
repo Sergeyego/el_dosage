@@ -18,6 +18,7 @@ MainWindow::MainWindow(QWidget *parent)
     actAction(ui->actionDoz,&MainWindow::newFormDoz,3);
 
     actAction(ui->actionRepDoz,&MainWindow::newFormRepDoz,3);
+    actAction(ui->actionRepPack,&MainWindow::newFormRepPack,3);
 
     actAction(ui->actionPartComp,&MainWindow::newFormPartComp,3);
 
@@ -148,5 +149,12 @@ void MainWindow::newFormRepDoz()
 {
     if (!tabManager->exist(sender())){
         tabManager->addSubWindow(new FormRepDoz(),sender());
+    }
+}
+
+void MainWindow::newFormRepPack()
+{
+    if (!tabManager->exist(sender())){
+        tabManager->addSubWindow(new FormRepPack(),sender());
     }
 }

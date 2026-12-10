@@ -63,6 +63,7 @@
      <string>Отчеты</string>
     </property>
     <addaction name="actionRepDoz"/>
+    <addaction name="actionRepPack"/>
    </widget>
    <widget class="QMenu" name="menu_analytics">
     <property name="title">
@@ -131,6 +132,11 @@
   <action name="actionRepDoz">
    <property name="text">
     <string>Расход компонентов на линии дозировки</string>
+   </property>
+  </action>
+  <action name="actionRepPack">
+   <property name="text">
+    <string>Расход компонентов на упакованные электроды</string>
    </property>
   </action>
  </widget>

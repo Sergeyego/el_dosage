@@ -15,6 +15,7 @@ SOURCES += \
     formpartcomp/formpartcomp.cpp \
     formrcp/formrcp.cpp \
     formrepdoz/formrepdoz.cpp \
+    formreppack/formreppack.cpp \
     main.cpp \
     mainwindow.cpp \
     models/modelrcpconf.cpp \
@@ -53,6 +54,7 @@ HEADERS += \
     formpartcomp/formpartcomp.h \
     formrcp/formrcp.h \
     formrepdoz/formrepdoz.h \
+    formreppack/formreppack.h \
     mainwindow.h \
     models/modelrcpconf.h \
     progressreportdialog/progressreportdialog.h \
@@ -91,6 +93,7 @@ FORMS += \
     formpartcomp/formpartcomp.ui \
     formrcp/formrcp.ui \
     formrepdoz/formrepdoz.ui \
+    formreppack/formreppack.ui \
     mainwindow.ui \
     progressreportdialog/progressreportdialog.ui \
     rest/restlogin.ui \
