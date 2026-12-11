@@ -4,6 +4,8 @@
 #include <QWidget>
 #include <QProgressDialog>
 #include "rest/restrotablemodel.h"
+#include "formreport/formreport.h"
+#include "progressreportdialog/progressreportdialog.h"
 
 namespace Ui {
 class FormRepPack;
@@ -20,15 +22,15 @@ public:
 private:
     Ui::FormRepPack *ui;
     RestRoTableModel *modelPart;
-    bool calc_one();
-    bool calc_all();
-    bool calc();
+    ProgressReportDialog *prd;
+    QJsonArray selectedPart();
 
 private slots:
     void upd();
     void calc_sum();
     void showReportOlap();
     void showReportTbl();
+    void onResult();
 };
 
 #endif // FORMREPPACK_H

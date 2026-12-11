@@ -13,6 +13,8 @@ FormRepPack::FormRepPack(QWidget *parent) :
     modelPart = new RestRoTableModel(this);
     ui->tableView->setModel(modelPart);
 
+    prd = new ProgressReportDialog(this);
+
     connect(ui->pushButtonUpd,SIGNAL(clicked(bool)),this,SLOT(upd()));
     connect(ui->pushButtonOlap,SIGNAL(clicked(bool)),this,SLOT(showReportOlap()));
     connect(ui->pushButtonTbl,SIGNAL(clicked(bool)),this,SLOT(showReportTbl()));
@@ -24,20 +26,12 @@ FormRepPack::~FormRepPack()
     delete ui;
 }
 
-void FormRepPack::upd()
-{
-    modelPart->setPath("api/elrtr/dosage/report/pack/"+ui->dateEditBeg->date().toString("yyyy-MM-dd")+"/"+ui->dateEditEnd->date().toString("yyyy-MM-dd"));
-    modelPart->select();
-}
-
-bool FormRepPack::calc_one()
+QJsonArray FormRepPack::selectedPart()
 {
     QJsonArray arr;
-    bool ok=true;
-    bool sel=false;
+    bool selAll=ui->radioButtonAll->isChecked();
     for (int i=0; i<ui->tableView->model()->rowCount();i++){
-        if (ui->tableView->selectionModel()->isRowSelected(i,QModelIndex())){
-            sel=true;
+        if (ui->tableView->selectionModel()->isRowSelected(i,QModelIndex()) || selAll){
             QJsonObject obj;
             obj.insert("id_prt",modelPart->getModelData(i,"id").toInt());
             obj.insert("k_prod",modelPart->getModelData(i,"upack").toDouble());
@@ -48,51 +42,13 @@ bool FormRepPack::calc_one()
             arr.append(obj);
         }
     }
-    if (!sel){
-        QMessageBox::warning(this,tr("Предупреждение"),tr("Ни одной партии не выбрано!"),QMessageBox::Ok);
-        ok=sel;
-    } else {
-        QJsonDocument doc;
-        doc.setArray(arr);
-        QByteArray data;
-        ok=RestConnection::instance()->sendSyncRequest("api/elrtr/dosage/report/pack/","POST",doc.toJson(),data);
-        qDebug()<<data;
-    }
-    return ok;
+    return arr;
 }
 
-bool FormRepPack::calc_all()
+void FormRepPack::upd()
 {
-    bool ok=true;
-    /*QProgressDialog progress;
-    progress.setWindowTitle(tr("Формирование отчета"));
-    progress.setAutoClose(false);
-    progress.setCancelButton(nullptr);
-    progress.setMinimumDuration(0);
-    progress.setMinimum(0);
-    progress.setMaximum(modelPart->rowCount());
-    for (int i=0; i<modelPart->rowCount(); i++){
-        progress.setValue(i);
-        QApplication::processEvents();
-        ok = ok && addRasx(i);
-        if (!ok){
-            break;
-        }
-    }*/
-    return ok;
-}
-
-bool FormRepPack::calc()
-{
-    bool ok=false;
-    if (modelPart->rowCount()){
-        if (ui->radioButtonAll->isChecked()){
-            ok=calc_all();
-        } else {
-            ok=calc_one();
-        }
-    }
-    return ok;
+    modelPart->setPath("api/elrtr/dosage/report/pack/"+ui->dateEditBeg->date().toString("yyyy-MM-dd")+"/"+ui->dateEditEnd->date().toString("yyyy-MM-dd"));
+    modelPart->select();
 }
 
 void FormRepPack::calc_sum()
@@ -106,7 +62,6 @@ void FormRepPack::calc_sum()
 
 void FormRepPack::showReportOlap()
 {
-    calc();
     /*if (calc()){
         CubeWidget *w = new CubeWidget(44);
         w->setRange(ui->dateEditBeg->date(),ui->dateEditEnd->date(),true);
@@ -117,17 +72,67 @@ void FormRepPack::showReportOlap()
 
 void FormRepPack::showReportTbl()
 {
-    calc();
-    /*if (calc()){
-        QSqlQuery query;
-        query.prepare("select * from rasxod.prep()");
-        if (query.exec()){
-            QString title=tr("Расход компонентов на упакованные электроды с %1 по %2").arg(ui->dateEditBeg->date().toString("dd.MM.yy")).arg(ui->dateEditEnd->date().toString("dd.MM.yy"));
-            FormReport *w = new FormReport(title);
-            w->setAttribute(Qt::WA_DeleteOnClose);
-            w->show();
-        } else {
-            QMessageBox::critical(this,tr("Ошибка"),query.lastError().text(),QMessageBox::Ok);
-        }
-    }*/
+    QJsonArray arr = selectedPart();
+    if (arr.isEmpty()){
+        QMessageBox::warning(this,tr("Предупреждение"),tr("Ни одной партии не выбрано!"),QMessageBox::Ok);
+        return;
+    }
+    QJsonObject body;
+    body.insert("params", arr);
+    QJsonDocument doc;
+    doc.setObject(body);
+    QNetworkReply *reply = RestConnection::instance()->sendRequest(RestConnection::instance()->buildUrl("api/elrtr/dosage/report/all"),"POST",doc.toJson(QJsonDocument::Compact));
+    connect(reply,SIGNAL(finished()),this,SLOT(onResult()));
+    ui->pushButtonTbl->setEnabled(false);
+    prd->show();
+}
+
+void FormRepPack::onResult()
+{
+    ui->pushButtonTbl->setEnabled(true);
+    prd->hide();
+
+    QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+    if (!reply) {
+        return;
+    }
+
+    // Извлекаем данные сразу. Нам они понадобятся и для ошибок, и для успешного JSON
+    const QByteArray data = reply->readAll();
+    const QNetworkReply::NetworkError netError = reply->error();
+
+    // Освобождаем память запроса в цикле событий Qt сразу,
+    // чтобы не забыть сделать это в многочисленных return
+    reply->deleteLater();
+
+    // Обработка сетевых ошибок (404, 500, таймаут и т.д.)
+    if (netError != QNetworkReply::NoError) {
+        RestError::instance()->push(tr("Ошибка"), reply->errorString() + "\n" + data);
+        return;
+    }
+
+    // Парсинг JSON-документа
+    QJsonParseError jsonError;
+    QJsonDocument doc = QJsonDocument::fromJson(data, &jsonError);
+
+    // Обработка синтаксических ошибок JSON
+    if (jsonError.error != QJsonParseError::NoError) {
+        QString errorString = tr("Ошибка JSON: ") + jsonError.errorString() +
+                              tr("\nПозиция: ") + QString::number(jsonError.offset);
+        RestError::instance()->push(tr("Ошибка данных"), errorString);
+        return;
+    }
+
+    const QJsonObject obj = doc.object();
+    if (obj.contains("error")) {
+        RestError::instance()->push(tr("Ошибка"),
+                                    obj.value("error").toString());
+        return;
+    }
+
+    QString title=tr("Расход компонентов на упакованные электроды с %1 по %2").arg(ui->dateEditBeg->date().toString("dd.MM.yy")).arg(ui->dateEditEnd->date().toString("dd.MM.yy"));
+    FormReport *fr = new FormReport(title);
+    fr->setAttribute(Qt::WA_DeleteOnClose);
+    fr->setData(obj);
+    fr->show();
 }
